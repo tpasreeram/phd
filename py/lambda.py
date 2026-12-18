@@ -7,7 +7,7 @@ from qutip import *
 
 import couplings as cp
 # Global Variables
-N = 3
+N = 4
 
 # ----------------------------------------
 # Lambda System
@@ -60,25 +60,26 @@ def sim(atom, gmat, Omega, Delta, tlist, rho):
     ops_ef = local_ops(atom.ef)
     ops_fe = local_ops(atom.fe)
 
-
     psi0 = rho
 
     c_ops = build_ops(gmat, atom.ge)
 
-    # e_ops = [sum(local_ops(atom.gg))]
+    
+    # e_ops = ops_ff
+    # DO THIS ^^^^^
+
     # e_ops = [ops_ee[1], ops_gg[1], ops_ff[1]]
     e_ops = [c.dag() * c for c in c_ops]
-
     H = sum((Delta * ops_ee[i] - (Omega/2) * (ops_ef[i] + ops_fe[i])) for 
             i in range(N))
 
     opts_me = {"progress_bar":"tqdm", "matrix_form":1, "nsteps":1e6}
-    # opts_mc = {"progress_bar":"tqdm", "nsteps":1e8, "map":"loky", "num_cpus":12}
-    #
-    # mc = mcsolve(H, psi0, tlist, c_ops, e_ops=e_ops, ntraj=500, options=opts_mc)
     me = mesolve(H, psi0, tlist, c_ops, e_ops=e_ops, options=opts_me)
-
     return me
+
+    # opts_mc = {"progress_bar":"tqdm", "nsteps":1e8, "map":"loky", "num_cpus":12}
+    # mc = mcsolve(H, psi0, tlist, c_ops, e_ops=e_ops, ntraj=10000, options=opts_mc)
+    # return mc
 
 # ---------------------------------------------------------------------------
 # 3 level -> effective 2 level
@@ -120,6 +121,7 @@ def get_ops_elim(atom, gmat, Omega, Delta, observable):
 
     if observable == "emission":
         e_ops = [c.dag() * c for c in c_ops]
+        # e_ops = local_ops_elim(atom.ff)
     elif observable == "population":
         l_ops = local_ops_elim(atom.gf)
         e_ops = [l.dag() * l for l in l_ops]
@@ -131,6 +133,7 @@ def sim_elim(atom, gmat, Omega, Delta, tlist, observable):
 
     tmp = [atom.f] * N
     rho = tensor(tmp)
+
 
     opts = {"progress_bar":"tqdm", "nsteps":1e8}
     c_ops, e_ops = get_ops_elim(atom, gmat, Omega, Delta, observable)
@@ -146,73 +149,154 @@ def main():
 
     g1 = np.ones((N, N), dtype=complex)
 
-    Delta = [1, 5, 10, 50, 100, 500]
-    od = .05
-    # Delta = [10]
-    # Omega = 1
+    # Delta = [25, 50, 75, 100, 250]
+    # od = .05
+
+    Delta = [5, 10]
+    # Delta = [50, 75]
+    Omega = 5
 
     
     results = {}
-    # tmax = 10000
-    # tlist = np.linspace(0, tmax, tmax)
 
     tmp = [atom.f] * N
     rho = tensor(tmp)
+    dt = 0.01
     for d in Delta:
-        Omega = d * od
         tmax = max(int(10 * np.floor((d / Omega) ** 2)), 10)
-        tlist = np.linspace(0, tmax, tmax)
+        tlist = np.linspace(0, tmax, 10000)
+        # tlist = np.arange(0, tmax + dt, dt)
         me = sim(atom, g1, Omega, d, tlist, rho)
         results[d] = (tlist, me)
     
-    # n = len(Delta)
-    # fig, axes = plt.subplots(n, 1, figsize=(8, 4*n), squeeze=False)
-    # axes = axes.ravel()
+    n = len(Delta)
+    fig, axes = plt.subplots(n, 1, figsize=(8, 4*n), squeeze=False)
+    axes = axes.ravel()
 
     errs = {}
-    # for ax, (d, (tlist, r)) in zip(axes, results.items()):
-    for d, (tlist, r) in results.items():
-        Omega = d * od
+    for ax, (d, (tlist, r)) in zip(axes, results.items()):
+    # for d, (tlist, r) in results.items():
+        # Omega = d * od
         OD2 = (Omega/d)**2
         something = sim_elim(atom2, g1, Omega, d, tlist, "emission")
+        
+        expect_vals = np.sum(r.expect, axis=0)
 
-        for i, expect_vals in enumerate(r.expect):
-            # abs_err = np.maximum(np.abs(expect_vals - something.expect[0]), 1e-6)
-            # plt.plot(tlist * OD2, abs_err, label=f'delta={d}')
+        mask = tlist * OD2 >= Omega / d
+        error = np.abs((something.expect[0] - expect_vals) / OD2)
+        t_phys = tlist * OD2
+
+        # RMSE
+        rmse = np.sqrt(np.trapezoid(error**2, t_phys) * OD2 / (t_phys[-1] - t_phys[0]))
+        
+        # mean average error
+        mae = np.trapezoid(np.abs(error), t_phys) / (t_phys[-1] - t_phys[0])
+
+        # max error
+        error_m = something.expect[0] - expect_vals
+        max_error = np.max(np.abs(error_m))
+
+        # Relative error
+        relative_error = np.abs(something.expect[0] - expect_vals) / np.abs(something.expect[0] + 1e-12)
+        relative_mae = np.trapezoid(relative_error, t_phys)/(t_phys[-1]-t_phys[0])
+
+        # normalized RMSE
+        scale = np.max(something.expect[0]) - np.min(something.expect[0])
+        nrmse = rmse / scale
+
+        # integrated average error
+        iae = np.trapezoid(np.abs(error), t_phys)
+
+        # integrated squared error
+        ise = np.trapezoid(np.abs(error**2), t_phys)
+
+        errs[d] = {
+            "rmse": rmse,
+            "mae": mae,
+            "max_error": max_error,
+            "relative_mae": relative_mae,
+            "nrmse": nrmse,
+            "iae": iae,
+            "ise": ise,
+        }
             
-            # ref = something.expect[0]
-            # rel_err = np.abs(expect_vals - ref) / np.maximum(np.abs(ref), 1e-12)
-            # rel_err = np.maximum(rel_err, 1e-6)
-            #
-            # plt.plot(tlist * OD2, rel_err, label=f'delta={d}')
+        ax.plot(tlist*OD2, expect_vals / OD2, label=f"3 level system")
+        ax.plot(tlist*OD2, something.expect[0]/OD2, label = "adiabatic elimination")
+        ax.set_title(fr'$\Delta$={d}')
+        ax.set_ylabel('Emission')
+        plt.legend()
+    
+    for ax in axes[:-1]:
+        ax.set_xlabel('')
+        ax.tick_params(axis='x', labelbottom=False)
 
-            error = np.sqrt(np.mean(np.abs(something.expect[0] - expect_vals)**2))
-            errs[d] = error
+    axes[-1].set_xlabel(r'Time ($\Gamma_0\frac{\Omega^2}{\Delta^2}$)')
 
-            # ax.plot(tlist*OD2, expect_vals / OD2, label=f"{Omega}/{d}")
-            # ax.plot(tlist*OD2, something.expect[0] / OD2, label = "adiabatic elimination")
-            # ax.set_title(f'delta={d}')
-            # ax.legend()
-   
+    plt.tight_layout()
+    plt.show()
 
-    x = np.log10([a * od for a in Delta])
-    y = np.log10(list(errs.values()))
-    # x = Delta
-    # y = list(errs.values())
+    # x = np.log10([a * od for a in Delta])
+    # y = np.log10(list(errs.values()))
+    #---
 
-    plt.plot(x, y, 'o')
-    # m, b = np.polyfit(x, y, 1)
+    # metrics = ["rmse","mae","max_error","relative_mae","nrmse","iae","ise"]
+    # dn = sorted(errs.keys())
     #
-    # y_fit = m * x + b
-    # plt.plot(x, y_fit, '-')
+    # for metric in metrics:
+    #     values = [errs[][metric] for d in dn]
+    #     x = np.log10(dn)
+    #     y = np.log10(values)
     #
-    # equation = f"y = {m:.3f}x + {b:.3f}"
-    # plt.title(f'{equation}: o/d={od}')
-    # plt.xlabel('Time')
-    # plt.ylabel('Expectation value')
+    #     fig, ax = plt.subplots(figsize=(6, 4))
+    #
+    #     ax.plot(x, y, "o")
+    #
+    #     m, b = np.polyfit(x, y, 1)
+    #     y_fit = m * x + b
+    #     ax.plot(x, y_fit, "-")
+    #
+    #     equation = f"y = {m:.3f}x + {b:.3f}"
+    #     ax.set_xlabel(r"$\log_{10}(\Delta)$")
+    #     ax.set_ylabel(f"{metric} log10")
+    #     ax.set_title(f"{metric}: {equation}")
+    #     ax.grid(True)
+    #
+    #     if metric == "relative_mae":
+    #         plt.show()
+        # fig.tight_layout()
+        # fig.savefig(f"{metric}.pdf")
+        # plt.close(fig)
+
+
+    # fig, axes = plt.subplots(3, 3, figsize=(14, 10))
+    # axes = axes.flatten()
+    #
+    # for ax, metric in zip(axes, metrics):
+    #     values = [errs[d][metric] for d in dn]
+    #     x = np.log10(dn)
+    #     y = np.log10(values)
+    #
+    #     ax.plot(x, y, "o")
+    #
+    #     m, b = np.polyfit(x, y, 1)
+    #     y_fit = m * x + b
+    #     ax.plot(x, y_fit, '-')
+    #
+    #     equation = f"y = {m:.3f}x + {b:.3f}"
+    #     ax.set_xlabel(r"$\Delta$ log10")
+    #     ax.set_ylabel(metric)
+    #     ax.set_title(f'{equation}')
+    #     ax.grid(True)
+    #
+    # for ax in axes[len(metrics):]:
+    #     ax.remove()
+    #
+    # plt.tight_layout()
+    # plt.savefig("plots.pdf")
+
+    # ---
 
     # mc = sim(atom, g1, Omega, Delta, tlist, rho)
-    #
     # s = sim_elim(atom2, g1, Omega, Delta, tlist, "emission")
     # plt.plot(tlist, s.expect[0], label=f'elim')
     # plt.plot(tlist, mc.expect[0], label=f'mesolve')
@@ -225,13 +309,6 @@ def main():
     #
     # mc = sim(atom, g2, Omega, Delta, tlist, rho)
     # plt.plot(tlist * OD2, (np.sum(mc.average_expect, axis=0)), label=f'mcsolve')
-
-    # for i, traj in enumerate(mc.runs_expect[0]):
-    #     plt.plot(tlist, traj, alpha=0.3, label=f'{i}')
-    # plt.title(f'Omega/Delta = {od}')
-    plt.tight_layout()
-    # plt.legend()
-    plt.show()
 
 if __name__ == "__main__":
     main()

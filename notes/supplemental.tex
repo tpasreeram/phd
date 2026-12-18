@@ -1,0 +1,72 @@
+\documentclass[a4paper, 11pt]{article}
+
+\usepackage{amsmath, amssymb, mathtools, mathrsfs}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{cancel}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usepackage[normalem]{ulem}
+\usepackage[a4paper,margin=1in]{geometry}
+
+\hfuzz=90pt
+\numberwithin{equation}{section}
+
+\newcommand{\ket}[1]{| #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\braket}[2]{| #1 \rangle\langle #2 |}
+
+\begin{document}
+\section{Imperfect reservoir couplings}
+In the simulations given in the paper, we assume a perfect coupling to the reservoir.
+Here, we provide a closer look at what happens if the coupling is imperfect.
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=5in]{../imperfectcouplnig.png}
+    \caption{Emission from a 1D chain of atoms with SSH topology with levels of
+    imperfect coupling to the bath.}
+    \label{fig:imperfect}
+\end{figure}
+
+As we make the couplings worse, the emission becomes more and more exponential and
+loses collective behaviors.
+
+\section{Adiabatic elimination}
+An assumption we make is that the excited state carries no population. To test this,
+we plot the relative mean average error of the emission. A group of 3 atoms are
+excited to the excited state and are able to collectively decay into the secondary
+ground state $\ket{g}$.
+
+The decay and the coherent interactions were governed by a master equation with a
+Hamiltonian and a Linbladian as shown below. Equations \ref{2.1} and \ref{2.2} refer
+to the full system without the excited state removed, and \ref{2.3} and \ref{2.4}
+refer to the system after adiabatically removing the excited state.
+\begin{align}
+  \label{2.1}H &= \sum_i \Delta\sigma^{(i)}_{ee} -
+  \frac{\Omega}{2}\left(\sigma^{(i)}_{ef}+\sigma^{(i)}_{fe}\right)\\\label{2.2}
+  L &= \sqrt{2}\sum_i \hat{\sigma}^{(i)}_{ge}\\
+  \label{2.3}\tilde{H} &= \frac{\Omega^2}{4\Delta}\sum_i \sigma_{gg}^{(i)}\\
+  \label{2.4}\tilde{L} &= \frac{\Omega\sqrt{2}}{2\Delta}\sum_i\hat{\sigma}^{(i)}_{gf}
+\end{align}
+
+The emission from both were compared, and the relative mean average error was plotted
+against the detuning $\Delta$. As seen in Fig. \ref{fig:mae}, the error scales as
+$\sim\frac{1}{\Delta^2}$. The population in the excited state, when analytically
+solving for the case of a single atom, does also scale as $\frac{1}{\Delta^2}$, so this
+result matches.
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=5in]{../py/relative_mae.pdf}
+    \caption{Log-log plot of relative mean average error.}
+    \label{fig:mae}
+\end{figure}
+
+\section{Frequency crowding}
+
+% \color{black}
+% \newpage
+% \bibliography{refs}{}
+% \bibliographystyle{plain}
+\end{document}

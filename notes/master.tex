@@ -1,0 +1,188 @@
+\documentclass[a4paper, 11pt]{article}
+
+\usepackage{amsmath, amssymb, mathtools, mathrsfs}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{cancel}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usepackage[normalem]{ulem}
+\usepackage[a4paper,margin=1in]{geometry}
+
+\hfuzz=90pt
+\numberwithin{equation}{section}
+
+\newcommand{\ket}[1]{| #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\braket}[2]{| #1 \rangle\langle #2 |}
+
+\begin{document}
+\section{Master Equation}
+
+The master equation is defined:
+\begin{equation}
+  \dot{\rho} = -\frac{i}{\hbar}[H, \rho] + \frac{\Gamma}{2}(2L\rho L^\dagger -
+  L^\dagger L\rho - \rho L^\dagger L)
+\end{equation}
+where $H$ is the Hamiltonian and $\mathscr{L}$ is the Lindbladian.
+
+For a single atom, the Hamilonian governing the system in the rotating frame is
+\begin{equation}
+  H = \Delta \hat{\sigma}_{ee} - \frac{\Omega}{2}(\hat{\sigma}_{ef} + \hat{\sigma}_{fe})
+\end{equation}
+and the Linbladian jump operator is $L = \sqrt{2}\hat{\sigma}_{ge}$.
+
+We define a basis $\{\ket{g}, \ket{f}, \ket{e}\}$, and rewrite the Hamiltonian in
+matrix form:
+\begin{equation}
+  H = \begin{pmatrix}
+    0&0&0\\0&0&-\frac{\Omega}{2}\\0&-\frac{\Omega}{2}&\Delta
+  \end{pmatrix}
+\end{equation}
+as well as the Lindbladian:
+\begin{equation}
+  L = \begin{pmatrix}
+    0&0&\sqrt{2}\\0&0&0\\0&0&0
+  \end{pmatrix}
+\end{equation}
+
+The density matrix is then labeled as
+\begin{align*}
+  \begin{pmatrix}
+    \rho_{gg}&\rho_{gf}&\rho_{ge}\\\rho_{fg}&\rho_{ff}&\rho_{fe}\\\rho_{eg}&\rho_{ef}&\rho_{ee}
+  \end{pmatrix}
+\end{align*}
+
+The Hamiltonian contribution to the evolution is:
+\begin{equation}
+  -\frac{i}{\hbar}[H,\rho] = -\frac{i\Omega}{2\hbar} \begin{pmatrix}0 & \rho_{ge} & \rho_{gf} -
+  \frac{2\Delta}{\Omega} \rho_{ge} \\ -\rho_{eg} & \rho_{fe} - \rho_{ef} & \rho_{ff} -
+\rho_{ee} - \frac{2\Delta}{\Omega} \rho_{fe} \\ -\rho_{fg} + \frac{2\Delta}{\Omega}
+\rho_{eg} & \rho_{ee} - \rho_{ff} + \frac{2\Delta}{\Omega}\rho_{ef} & \rho_{ef} -
+\rho_{fe}\end{pmatrix}
+\end{equation}
+
+The Lindbladian term is
+\begin{equation}
+  \mathscr{L}[\rho] = \Gamma \begin{pmatrix}2\rho_{ee} & 0 &
+  -\rho_{ge}\\ 0&0&-\rho_{fe}\\-\rho_{eg}&-\rho_{ef}&-2\rho_{ee}\end{pmatrix}
+\end{equation}
+
+We are left with 9 coupled differential equations:
+\begin{align}
+  \dot{\rho}_{gg} &= 2\Gamma \rho_{ee} \\
+  \dot{\rho}_{ff} &= -\frac{i\Omega}{2\hbar}\left( \rho_{fe} - \rho_{ef} \right)\\
+  \dot{\rho}_{ee} &= -\frac{i\Omega}{2\hbar}\left( \rho_{ef} - \rho_{fe} \right) -
+  2\Gamma \rho_{ee}\\
+  \dot{\rho}_{fe} &= -\frac{i\Omega}{2\hbar}\left(\rho_{ff}-\rho_{ee}\right)
+  +\frac{i\Delta}{\hbar}\rho_{fe} -\Gamma\rho_{fe}\\
+  \dot{\rho}_{ef} &= -\frac{i\Omega}{2\hbar}\left(\rho_{ee}-\rho_{ff}\right)
+  -\frac{i\Delta}{\hbar}\rho_{ef}-\Gamma\rho_{ef}\\
+  \dot{\rho}_{gf} &= -\frac{i\Omega}{2\hbar}\rho_{ge}\\
+  \dot{\rho}_{fg} &= \frac{i\Omega}{2\hbar}\rho_{eg}\\
+  \dot{\rho}_{ge} &= -\frac{i\Omega}{2\hbar}\rho_{gf} +
+  \frac{i\Delta}{\hbar}\rho_{ge} - \Gamma\rho_{ge}\\
+  \dot{\rho}_{eg} &= \frac{i\Omega}{2\hbar}\rho_{fg} -
+  \frac{i\Delta}{\hbar}\rho_{eg} - \Gamma\rho_{eg}
+\end{align}
+
+The trace normalization condition $\rho_{gg} + \rho_{ee} + \rho_{ff} = 1$ removes the
+need to solve for $\rho_{gg}$ as it is solvable from the other two. Also, since the
+off diagonal elements are complex conjugates of each other, that removes 3 more
+independent variables for a total of 5 independent variables to solve for.
+
+\subsection{the two coupled ge/gf subspace}
+We can separate out the subspace of equations
+\begin{align*}
+  \dot{\rho}_{gf} &= -\frac{i\Omega}{2\hbar}\rho_{ge}\\
+  \dot{\rho}_{ge} &= -\frac{i\Omega}{2\hbar}\rho_{gf} +
+  \frac{i\Delta}{\hbar}\rho_{ge} - \Gamma\rho_{ge}
+\end{align*}
+as well as their complex conjugates.
+
+We redefine $\omega = \frac{\Omega}{2\hbar}$ and $\delta = \frac{\Delta}{\hbar}$
+\begin{equation}
+  \begin{pmatrix}\dot{\rho}_{gf}\\\dot{\rho}_{ge}\end{pmatrix} =
+  \begin{pmatrix}0 & -i\omega \\ -i\omega &
+    i\delta-\Gamma\end{pmatrix} \begin{pmatrix} \rho_{gf}\\\rho_{ge} \end{pmatrix}
+\end{equation}
+The solution to this matrix equation is
+\begin{equation}
+  \begin{pmatrix}\rho_{gf}(t)\\\rho_{ge}(t)\end{pmatrix} = \exp\left(
+  \begin{matrix}0 & -i\omega \\ -i\omega &
+    i\delta-\Gamma\end{matrix}\right) \begin{pmatrix} \rho_{gf}(0)\\\rho_{ge}(0) \end{pmatrix}
+\end{equation}
+Solving for the matrix eigenvalues, we get the characteristic equation
+\begin{equation}
+  \lambda^2 + (\Gamma - i\delta)\lambda + \omega^2 = 0
+\end{equation}
+which give us \[\lambda_\pm = \frac{-(\Gamma - i\delta) \pm \sqrt{\Gamma^2 + \delta^2
+- 4\omega^2}}{2}\]
+Applying Sylvester's formula
+\begin{equation}
+  f(A) = \sum_{i=1}^k f(\lambda_i) \prod_{j=1;j\neq1}^k \frac{1}{\lambda_i -
+  \lambda_j} (A - \lambda_jI)
+\end{equation}
+we can calculate the value of the exponential:
+\begin{align}
+  e^{At} &= e^{\lambda_+t} \frac{A - \lambda_-I}{\lambda_+ - \lambda_-} +
+  e^{\lambda_-t} \frac{A - \lambda_+I}{\lambda_--\lambda_+}\\
+         &= \frac{e^{\lambda_+t} (A - \lambda_-I) - e^{\lambda_-t}(A -
+         \lambda_+I)}{\lambda_+-\lambda_-}
+   %       &= \frac{1}{\lambda_+-\lambda_-} \begin{pmatrix} \lambda_+e^{\lambda_-t} -
+   %       \lambda_-e^{\lambda_+t} & -i\omega \left( e^{\lambda_+t}-e^{\lambda_-t} \right)
+   %     \\ -i\omega\left( e^{\lambda_+t} - e^{\lambda_-t}\right) &
+   %   (i\delta-\Gamma-\lambda_-)e^{\lambda_+t} -
+   % (i\delta-\Gamma-\lambda_+)e^{\lambda_-t}\end{pmatrix}
+\end{align}
+Thus, we have
+\begin{equation}
+  \begin{pmatrix}\rho_{gf}(t)\\\rho_{ge}(t)\end{pmatrix} =  \frac{1}{\lambda_+-\lambda_-} \begin{pmatrix} \lambda_+e^{\lambda_-t} -
+         \lambda_-e^{\lambda_+t} & -i\omega \left( e^{\lambda_+t}-e^{\lambda_-t} \right)
+       \\ -i\omega\left( e^{\lambda_+t} - e^{\lambda_-t}\right) &
+     (i\delta-\Gamma-\lambda_-)e^{\lambda_+t} -
+   (i\delta-\Gamma-\lambda_+)e^{\lambda_-t}\end{pmatrix}\begin{pmatrix} \rho_{gf}(0)\\\rho_{ge}(0) \end{pmatrix}
+\end{equation}
+
+This also gives us the equations for $\rho_{fg}$ and $\rho_{eg}$ as $\rho_{fg} =
+\rho_{gf}^*$ and $\rho_{eg} = \rho_{ge}^*$.
+
+If we are starting with the system with an excitation in the $\ket{f}$ state, the
+density matrix elements of $\rho_{ge}$ and $\rho_{gf}$ are equal to $0$. This means
+that for this particular system,
+$\rho_{ge}(t)=\rho_{eg}(t)=\rho_{gf}(t)=\rho_{fg}(t)=0$.
+
+
+\subsection{the everything else subspace}
+The other equations live in a separate subspace:
+\begin{align*}
+  \dot{\rho}_{gg} &= 2\Gamma \rho_{ee} \\
+  \dot{\rho}_{ff} &= -i\omega\left( \rho_{fe} - \rho_{ef} \right)\\
+  \dot{\rho}_{ee} &= -i\omega\left( \rho_{ef} - \rho_{fe} \right) -
+  2\Gamma \rho_{ee}\\
+  \dot{\rho}_{fe} &= -i\omega\left(\rho_{ff}-\rho_{ee}\right)
+  +(i\delta-\Gamma)\rho_{fe}\\
+  \dot{\rho}_{ef} &= -i\omega\left(\rho_{ee}-\rho_{ff}\right)
+  -(i\delta+\Gamma)\rho_{ef}
+\end{align*}
+
+This gives us the matrix equation:
+\begin{equation}
+  \begin{pmatrix}\dot{\rho}_{ff}\\\dot{\rho}_{ee}\\
+    \dot{\rho}_{fe}\\\dot{\rho}_{ef}\end{pmatrix} =
+    \begin{pmatrix}0&0&-i\omega&i\omega\\0&-2\Gamma&i\omega&-i\omega\\
+      -i\omega&i\omega& i\delta-\Gamma&0\\i\omega&-i\omega&0&-i\delta-\Gamma\end{pmatrix} \begin{pmatrix}\rho_{ff}\\\rho_{ee}\\
+  \rho_{fe}\\\rho_{ef}\end{pmatrix}
+\end{equation}
+
+The characteristic equation for this matrix is
+\begin{equation}
+a
+\end{equation}
+
+
+% \color{black}
+% \newpage
+% \bibliography{refs}{}
+% \bibliographystyle{plain}
+\end{document}

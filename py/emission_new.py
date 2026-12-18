@@ -19,7 +19,6 @@ def exc(N, n_exc, vals):
 _operator_cache = {}
 def build_ops(gmat, N, n_exc, tol=1e-4):
     Gamma, alpha = np.linalg.eigh(gmat)
-    print(Gamma)
     key = ("a_ops", N, n_exc)
     if key in _operator_cache:
         a_ops = _operator_cache[key]
@@ -32,7 +31,7 @@ def build_ops(gmat, N, n_exc, tol=1e-4):
         if Gamma[nu] > tol:
             O_nu = sum(alpha[i, nu] * a_ops[i] for i in range(N))
             c_ops.append(np.sqrt(2 * Gamma[nu]) * O_nu)
-
+    print(a_ops[0])
     return c_ops, a_ops
 
 def get_ops(g_name, gmat, N, n_exc, observable):
@@ -132,7 +131,7 @@ def plot(result, tlist, obs):
 
 def get_rho(N, n_exc):
     return {
-        "rho0": exc(N, n_exc, range(N)),
+        # "rho0": exc(N, n_exc, range(N)),
         "rho1": exc(N, n_exc, [0]),
         "rho2": exc(N, n_exc, [1]),
         # "9 & 10": exc(N, n_exc, [8, 9]),
@@ -151,8 +150,8 @@ def get_gmat(N):
 
 
 def main():
-    N = 3
-    n_exc = 3
+    N = 20
+    n_exc = 2
     tlist = np.linspace(0, 5, 500)
     obs = "emission"
 
